@@ -497,7 +497,12 @@ func unsafeMemoryInput*(mem: openArray[byte]): InputStreamHandle =
       spanEndPos: mem.len)
 
 func unsafeMemoryInput*(str: openArray[char]): InputStreamHandle =
-  unsafeMemoryInput str.toOpenArrayByte(0, str.len - 1)
+  # An empty `str` may have a nil data pointer, and slicing it makes the
+  # generated C compute `nil + 0`, which C leaves undefined
+  if str.len == 0:
+    unsafeMemoryInput default(seq[byte])
+  else:
+    unsafeMemoryInput str.toOpenArrayByte(0, str.len - 1)
 
 proc len(s: VmInputStream): Option[Natural] =
   doAssert s.data.len - s.pos >= 0
@@ -548,7 +553,11 @@ func memoryInput*(data: openArray[byte]): InputStreamHandle =
   memoryInput(@data)
 
 func memoryInput*(data: openArray[char]): InputStreamHandle =
-  memoryInput(@data.toOpenArrayByte(0, data.high()))
+  # As in `unsafeMemoryInput`: slicing an empty copy computes `nil + 0`
+  if data.len == 0:
+    memoryInput default(seq[byte])
+  else:
+    memoryInput(@data.toOpenArrayByte(0, data.high()))
 
 func resetBuffers*(s: InputStream, buffers: PageBuffers) =
   # This should be used only on safe memory input streams

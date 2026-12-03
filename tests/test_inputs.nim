@@ -53,6 +53,16 @@ suite "input stream":
     var str = ""
     var input = unsafeMemoryInput(str)
 
+  # A string built at run time with no characters has no buffer at all, so
+  # these reach the input constructors with a nil data pointer (the literal
+  # "" above points at static storage instead)
+  emptyInputTests "unsafeMemoryInput of an unallocated string":
+    var str = newString(0)
+    var input = unsafeMemoryInput(str)
+
+  emptyInputTests "memoryInput of an unallocated string":
+    var input = memoryInput(newString(0))
+
   emptyInputTests "fileInput":
     var input = fileInput("files" / "empty_file")
 
